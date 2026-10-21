@@ -64,8 +64,28 @@ server {
         try_files $uri $uri/ $uri/index.html =404;
     }
 
-    location / {
+    # The one page, named exactly.
+    #
+    # This used to be `location / { try_files $uri $uri/ /index.html; }`, and
+    # that answers EVERY path in the world with the homepage and a 200:
+    # /cualquiera, /typo, /assets-that-dont-exist all returned 200. Crawlers
+    # index garbage, a broken link looks fine, and a mistyped URL in a support
+    # chat is indistinguishable from a working one. This site has no
+    # client-side router (no pushState anywhere), so nothing legitimately
+    # depends on that fallback.
+    location = / {
         add_header Cache-Control "no-cache";
-        try_files $uri $uri/ /index.html;
+        try_files /index.html =404;
+    }
+
+    # Everything else has to exist on disk.
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # A real 404: the page that ships with the site, with a real status code.
+    error_page 404 /404.html;
+    location = /404.html {
+        internal;
     }
 }
