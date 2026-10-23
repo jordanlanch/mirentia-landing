@@ -38,6 +38,18 @@ server {
 
     # The capture form. API_UPSTREAM comes from the container environment so
     # the backend host is not hardcoded here.
+    # Docker's embedded DNS, so the upstream name is resolved per request
+    # instead of once at startup.
+    #
+    # Without this, nginx caches the upstream's IP when it boots: every time
+    # the API container is recreated (a deploy, a crash, a rotation) it gets a
+    # new IP and the landing answers 502 "connection refused" to a backend
+    # that is perfectly healthy. The proxy_pass below already uses a VARIABLE
+    # (so the name is not baked into the config), but without a resolver
+    # directive nginx still resolves it once, at boot, and never again.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    resolver_timeout 5s;
+
     location /api/ {
         proxy_pass http://$API_UPSTREAM;
         proxy_http_version 1.1;
